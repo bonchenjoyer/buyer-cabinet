@@ -3,6 +3,7 @@ import { stages, getScenario, money, filterItems } from "./model.js";
 const el = id => document.getElementById(id);
 let order;
 let view;
+let selectedStage = "matching";
 let activeFilter = "all";
 let search = "";
 
@@ -73,7 +74,7 @@ function renderItems() {
 }
 
 function updateState() {
-  view = getScenario(order, el("scenario").value);
+  view = getScenario(order, selectedStage);
   setText("status-title", view.title);
   setText("status-chip", view.badge);
   el("status-chip").className = `status-chip ${view.stage === 2 ? "attention" : view.stage === 3 ? "complete" : "working"}`;
@@ -108,15 +109,9 @@ async function start() {
     for (const [field, key] of Object.entries({ name: "name", inn: "inn", kpp: "kpp", address: "address", email: "email" })) {
       setText(`payer-${field}`, order.payer[key]);
     }
-    el("scenario").replaceChildren(...stages.map(stage => {
-      const option = document.createElement("option");
-      option.value = stage.id;
-      option.textContent = stage.label;
-      return option;
-    }));
-    el("scenario").value = "matching";
+    createScenarioOptions();
     el("scenario").disabled = false;
-    updateState();
+    selectScenario("matching");
     el("order-content").hidden = false;
   } catch (error) {
     console.error(error);
@@ -125,10 +120,82 @@ async function start() {
   }
 }
 
-el("scenario").addEventListener("change", () => {
+function createScenarioOptions() {
+  el("scenario-menu").replaceChildren(...stages.map(stage => {
+    const option = document.createElement("button");
+    option.type = "button";
+    option.className = "scenario-option";
+    option.dataset.state = stage.id;
+    option.setAttribute("role", "option");
+    option.setAttribute("aria-selected", "false");
+    option.tabIndex = -1;
+    option.textContent = stage.label;
+    return option;
+  }));
+}
+
+function selectScenario(state) {
+  selectedStage = state;
+  setText("scenario-text", stages.find(stage => stage.id === state).label);
+  el("scenario-menu").querySelectorAll(".scenario-option").forEach(option => {
+    option.setAttribute("aria-selected", String(option.dataset.state === state));
+  });
   resetFilters();
   updateState();
+}
+
+function openScenario() {
+  el("scenario-menu").hidden = false;
+  el("scenario").setAttribute("aria-expanded", "true");
+  el("scenario-menu").querySelector('[aria-selected="true"]').focus();
+}
+
+function closeScenario(restoreFocus = false) {
+  el("scenario-menu").hidden = true;
+  el("scenario").setAttribute("aria-expanded", "false");
+  if (restoreFocus) el("scenario").focus();
+}
+
+el("scenario").addEventListener("click", () => {
+  if (el("scenario-menu").hidden) openScenario();
+  else closeScenario(true);
 });
+el("scenario").addEventListener("keydown", event => {
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    openScenario();
+  } else if (event.key === "Escape") {
+    closeScenario(true);
+  }
+});
+el("scenario-menu").addEventListener("click", event => {
+  const option = event.target.closest("[data-state]");
+  if (!option) return;
+  selectScenario(option.dataset.state);
+  closeScenario(true);
+});
+el("scenario-menu").addEventListener("keydown", event => {
+  const options = [...el("scenario-menu").querySelectorAll(".scenario-option")];
+  const index = options.indexOf(document.activeElement);
+  if (event.key === "Escape") {
+    event.preventDefault();
+    closeScenario(true);
+  } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    const direction = event.key === "ArrowDown" ? 1 : -1;
+    options[(index + direction + options.length) % options.length].focus();
+  } else if (event.key === "Home" || event.key === "End") {
+    event.preventDefault();
+    options[event.key === "Home" ? 0 : options.length - 1].focus();
+  }
+});
+for (const eventName of ["pointerdown", "focusin"]) {
+  document.addEventListener(eventName, event => {
+    if (!el("scenario-picker").contains(event.target) && !el("scenario-menu").hidden) {
+      closeScenario();
+    }
+  });
+}
 el("filters").addEventListener("click", event => {
   const button = event.target.closest("[data-filter]");
   if (!button) return;

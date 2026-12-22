@@ -25,10 +25,14 @@
         <a href="#invoice">Счёт</a>
       </nav>
       <div class="demo-control">
-        <label for="scenario">Состояние демо</label>
-        <select id="scenario" aria-label="Состояние демо" disabled>
-          <option value="matching">Подбор товаров</option>
-        </select>
+        <span class="demo-control-label" id="scenario-label">Состояние демо</span>
+        <div class="scenario-picker" id="scenario-picker">
+          <button type="button" class="scenario-button" id="scenario" aria-labelledby="scenario-label scenario-text" aria-haspopup="listbox" aria-expanded="false" aria-controls="scenario-menu" disabled>
+            <span id="scenario-text">Подбор товаров</span>
+            <span class="scenario-chevron" aria-hidden="true"></span>
+          </button>
+          <div class="scenario-menu" id="scenario-menu" role="listbox" aria-labelledby="scenario-label" hidden></div>
+        </div>
       </div>
     </div>
   </header>
@@ -39,7 +43,7 @@
         <h1 id="page-title">Загрузка заявки…</h1>
         <p class="intro-payer" id="intro-payer"></p>
       </div>
-      <span class="demo-label"><span></span> Учебные данные</span>
+      <span class="demo-label">* Учебные данные</span>
     </div>
 
     <p id="load-error" class="load-error" hidden>Не удалось загрузить заявку. <button id="retry" type="button">Повторить</button></p>
